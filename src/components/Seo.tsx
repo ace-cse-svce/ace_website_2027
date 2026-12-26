@@ -1,45 +1,48 @@
 import { Helmet } from "react-helmet-async";
+import { useLocation } from "react-router-dom";
+
+const SITE = "https://www.acesvce.in";
+/** Share previews need full URLs, not paths. */
+const absolute = (path: string) => (path.startsWith("http") ? path : `${SITE}${encodeURI(path)}`);
+
+/** Search results and share cards cut long text anywhere, so end it at a whole word. */
+const short = (s: string) => (s.length <= 160 ? s : `${s.slice(0, 157).replace(/[\s,;:.]+\S*$/, "")}…`);
 
 interface SeoProps {
   title: string;
   description: string;
   image?: string;
-  url?: string;
   type?: string;
   structuredData?: object;
+  noindex?: boolean;
 }
 
-export default function Seo({ title, description, image, url, type = "website", structuredData }: SeoProps) {
-  const isCompleteTitle = title.includes("| ACE");
-  const fullTitle = isCompleteTitle ? title : `${title} | ACE`;
+export default function Seo({ title, description: text, image = "/og.jpg", type = "website", structuredData, noindex }: SeoProps) {
+  const { pathname } = useLocation();
+  const fullTitle = title.includes("| ACE") ? title : `${title} | ACE`;
+  const url = absolute(pathname);
+  const description = short(text);
 
   return (
     <Helmet>
       <title>{fullTitle}</title>
       <meta name="description" content={description} />
-      
-      {/* Open Graph */}
+      {noindex && <meta name="robots" content="noindex" />}
+
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:type" content={type} />
-      {url && <meta property="og:url" content={url} />}
-      {image && <meta property="og:image" content={image} />}
-      
-      {/* Twitter */}
+      <meta property="og:url" content={url} />
+      <meta property="og:image" content={absolute(image)} />
+
       <meta name="twitter:card" content="summary_large_image" />
       <meta name="twitter:title" content={fullTitle} />
       <meta name="twitter:description" content={description} />
-      {image && <meta name="twitter:image" content={image} />}
+      <meta name="twitter:image" content={absolute(image)} />
 
-      {/* Canonical */}
-      {url && <link rel="canonical" href={url} />}
+      {!noindex && <link rel="canonical" href={url} />}
 
-      {/* Structured Data */}
-      {structuredData && (
-        <script type="application/ld+json">
-          {JSON.stringify(structuredData)}
-        </script>
-      )}
+      {structuredData && <script type="application/ld+json">{JSON.stringify(structuredData)}</script>}
     </Helmet>
   );
 }

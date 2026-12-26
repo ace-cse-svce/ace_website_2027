@@ -3,6 +3,8 @@ import { useLocation, Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { isApplicationsClosed } from "@/data/recruitment";
+import { EASE } from "@/lib/motion";
+import { storage } from "@/lib/utils";
 
 const DISMISS_KEY = "ace-join-banner-dismissed";
 
@@ -15,7 +17,7 @@ export default function RecruitmentBanner() {
   useEffect(() => {
     if (location.pathname === "/join") return;
     if (applicationsClosed) return;
-    if (sessionStorage.getItem(DISMISS_KEY)) return;
+    if (storage.get("sessionStorage", DISMISS_KEY)) return;
 
     const timer = setTimeout(() => setOpen(true), 1200);
     return () => clearTimeout(timer);
@@ -23,7 +25,7 @@ export default function RecruitmentBanner() {
 
   const dismiss = () => {
     setOpen(false);
-    sessionStorage.setItem(DISMISS_KEY, "1");
+    storage.set("sessionStorage", DISMISS_KEY, "1");
   };
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export default function RecruitmentBanner() {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[300] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[300] bg-black/85 flex items-center justify-center p-4"
           onClick={dismiss}
           role="dialog"
           aria-modal="true"
@@ -52,14 +54,14 @@ export default function RecruitmentBanner() {
             initial={{ opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 24 }}
-            transition={{ type: "spring", damping: 24, stiffness: 280 }}
+            transition={{ duration: 0.3, ease: EASE }}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-xs sm:max-w-sm rounded-2xl overflow-hidden shadow-2xl bg-white max-h-[90vh] flex flex-col"
+            className="relative w-full max-w-xs sm:max-w-sm rounded-lg overflow-hidden bg-surface max-h-[90vh] flex flex-col"
           >
             <button
               onClick={dismiss}
               aria-label="Close announcement"
-              className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/40 hover:bg-black/60 flex items-center justify-center transition-colors text-white"
+              className="absolute top-3 right-3 z-10 h-11 w-11 rounded-full bg-black/70 hover:bg-black flex items-center justify-center transition-colors text-white"
             >
               <X size={16} />
             </button>
@@ -76,13 +78,13 @@ export default function RecruitmentBanner() {
               <Link
                 to="/join"
                 onClick={dismiss}
-                className="block w-full py-3 bg-teal-700 hover:bg-teal-800 text-white font-bold text-sm uppercase tracking-wider rounded-lg shadow-md transition-colors"
+                className="flex min-h-12 w-full items-center justify-center rounded-md bg-primary font-semibold text-primary-foreground transition hover:brightness-110"
               >
-                Apply Now
+                Apply now
               </Link>
               <button
                 onClick={dismiss}
-                className="mt-3 text-xs text-zinc-400 hover:text-zinc-600 transition-colors underline underline-offset-4"
+                className="mt-1 min-h-11 text-muted-foreground underline underline-offset-4 transition-colors hover:text-foreground"
               >
                 Maybe later
               </button>

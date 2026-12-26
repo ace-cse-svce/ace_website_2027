@@ -1,23 +1,18 @@
-export interface FlagshipEvent {
-  id: string;
+export interface UpcomingEvent {
   title: string;
-  type: string;
-  year: string;
+  /** The date in words. */
+  when: string;
   desc: string;
   link: string;
-  gradient: string;
+  /** Poster in /public, as "/file.jpg". */
   image: string;
+  /** When it ends. After this moment the event leaves the site by itself. */
+  endsAt: Date;
 }
 
-export const flagshipEvents: FlagshipEvent[] = [
-  {
-    id: "01",
-    title: "VentureX",
-    type: "Competition",
-    year: "2026",
-    desc: "Think. Strategize. Innovate. Pitch. A surprise business problem, no AI, no internet.",
-    link: "/events/venturex",
-    gradient: "from-amber-400 to-yellow-300",
-    image: "/venturex-poster.jpg",
-  },
-];
+/** Events that have been announced. Add one here and it leads the Events page and shows up in search. */
+export const announcedEvents: UpcomingEvent[] = [];
+
+/** Soonest first. */
+export const upcomingEvents = (now = Date.now(), events = announcedEvents) =>
+  events.filter((e) => e.endsAt.getTime() > now).sort((a, b) => +a.endsAt - +b.endsAt);

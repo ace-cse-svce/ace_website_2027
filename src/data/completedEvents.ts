@@ -98,13 +98,13 @@ const MONTH_NAMES = [
   "July", "August", "September", "October", "November", "December",
 ];
 
-/** Best-effort: the first month name mentioned in a free-text date string, or null if none found/given. */
+/** Best-effort: the first month in a free-text date, by name or as day/month/year, or null if none found/given. */
 export function extractMonth(dateStr: string | null): string | null {
   if (!dateStr) return null;
   const match = dateStr.match(
     /January|February|March|April|May|June|July|August|September|October|November|December/i,
   );
-  if (!match) return null;
+  if (!match) return MONTH_NAMES[Number(dateStr.match(/^\d+\/(\d+)\/\d+$/)?.[1]) - 1] ?? null;
   const found = match[0].toLowerCase();
   return MONTH_NAMES.find((m) => m.toLowerCase() === found) ?? null;
 }

@@ -1,15 +1,5 @@
 import {
-  Trophy,
-  Presentation,
-  Wrench,
-  Cpu,
-  Mic,
-  Swords,
-  Sparkles,
-  HelpCircle,
-  Video,
-  Tag,
-  type LucideIcon,
+  Trophy, Presentation, Wrench, Cpu, Mic, Swords, Sparkles, HelpCircle, Video, Tag, type LucideIcon,
 } from "lucide-react";
 
 const TYPE_ICONS: Record<string, LucideIcon> = {
@@ -25,19 +15,11 @@ const TYPE_ICONS: Record<string, LucideIcon> = {
   Other: Tag,
 };
 
-interface EventTypeBadgeProps {
-  type: string;
-  className?: string;
-}
-
-export default function EventTypeBadge({ type, className = "" }: EventTypeBadgeProps) {
+export default function EventTypeBadge({ type }: { type: string }) {
   const Icon = TYPE_ICONS[type] ?? Tag;
-
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/80 backdrop-blur-md shadow-sm text-xs font-bold text-muted-foreground tracking-wider ${className}`}
-    >
-      <Icon size={13} className="text-primary" />
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm font-semibold text-muted-foreground">
+      <Icon aria-hidden size={15} />
       {type}
     </span>
   );

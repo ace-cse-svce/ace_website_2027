@@ -10,7 +10,6 @@ This repository contains the official website for the **Association of Computer 
 - **Routing**: [React Router v6](https://reactrouter.com/)
 - **Styling**: [Tailwind CSS](https://tailwindcss.com/)
 - **UI Components**: [shadcn/ui](https://ui.shadcn.com/) (Radix UI + Tailwind)
-- **State Management / Data Fetching**: [TanStack Query (React Query)](https://tanstack.com/query/latest)
 - **Animations**: [Framer Motion](https://www.framer.com/motion/)
 - **Form Handling**: [React Hook Form](https://react-hook-form.com/) with [Zod](https://zod.dev/) validation
 - **Icons**: [Lucide React](https://lucide.dev/)
@@ -26,7 +25,7 @@ The project follows a standard modern React application structure, organized to 
 
 ### Directory Structure
 - **`src/`**: Contains all source code.
-  - **`pages/`**: Represents the main views of the application (e.g., `Home`, `Teams`, `Events`, `Gallery`, `Join`, and `NotFound`). These correspond directly to the defined routes.
+  - **`pages/`**: Represents the main views of the application (e.g., `Home`, `About`, `Teams`, `Events`, `Gallery`, `Join`, and `NotFound`). These correspond directly to the defined routes.
   - **`components/`**: Contains reusable UI components. 
     - Includes layout-specific elements like `Navbar`, `Footer`, `RecruitmentBanner`, and `Seo`.
     - **`components/ui/`**: Houses the base `shadcn/ui` components (e.g., buttons, cards, dialogs, form inputs) which are highly customizable via Tailwind classes.
@@ -76,6 +75,12 @@ npm run dev
 ```
 
 The server will start, typically on `http://localhost:8080` (as defined in `vite.config.ts`). Open this URL in your browser to view the website.
+
+### After adding or replacing a photo
+Make the small copies that phones download (needs Python with Pillow), then commit them with the photo:
+```bash
+npm run photos:small
+```
 
 ### 4. Build for Production (Optional)
 To create an optimized production build:

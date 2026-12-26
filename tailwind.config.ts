@@ -39,10 +39,6 @@ export default {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
-        amber: {
-          DEFAULT: "hsl(var(--amber))",
-          foreground: "hsl(var(--amber-foreground))",
-        },
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
@@ -51,46 +47,38 @@ export default {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
-        sidebar: {
-          DEFAULT: "hsl(var(--sidebar-background))",
-          foreground: "hsl(var(--sidebar-foreground))",
-          primary: "hsl(var(--sidebar-primary))",
-          "primary-foreground": "hsl(var(--sidebar-primary-foreground))",
-          accent: "hsl(var(--sidebar-accent))",
-          "accent-foreground": "hsl(var(--sidebar-accent-foreground))",
-          border: "hsl(var(--sidebar-border))",
-          ring: "hsl(var(--sidebar-ring))",
+        surface: {
+          DEFAULT: "hsl(var(--surface))",
+          2: "hsl(var(--surface-2))",
         },
-        // ACE Theme specific colors
-        teal: {
-          50: "#f0fdfa",
-          100: "#ccfbf1",
-          200: "#99f6e4",
-          300: "#5eead4",
-          400: "#2dd4bf",
-          500: "#14b8a6",
-          600: "#0d9488",
-          700: "#0f766e",
-          800: "#115e59",
-          900: "#134e4a",
-        },
-        cyan: {
-          300: "#67e8f9",
-          400: "#22d3ee",
+        line: "hsl(var(--line))",
+        team: {
+          web: "hsl(var(--team-web))",
+          design: "hsl(var(--team-design))",
+          content: "hsl(var(--team-content))",
+          marketing: "hsl(var(--team-marketing))",
+          photo: "hsl(var(--team-photo))",
         },
       },
       borderRadius: {
-        lg: "var(--radius)",
-        md: "calc(var(--radius) - 2px)",
-        sm: "calc(var(--radius) - 4px)",
-        "2xl": "1rem",
-        "3xl": "1.5rem",
-        "4xl": "2rem",
-        "5xl": "2.5rem",
-        "6xl": "3rem",
+        lg: "4px",
+        md: "4px",
+        sm: "3px",
+      },
+      // The whole type scale: 15 small, 16 controls, 17 body, 19 lead, 22 title, 28 heading, then .title, .display and .poster in index.css
+      fontSize: {
+        sm: ["15px", "1.45"],
+        base: ["16px", "1.5"],
+        lg: ["19px", "1.5"],
+        xl: ["22px", "1.3"],
+        "2xl": ["28px", "1.15"],
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Mona Sans", "Arial", "sans-serif"],
+        mono: ["JetBrains Mono", "ui-monospace", "monospace"],
+      },
+      transitionTimingFunction: {
+        DEFAULT: "cubic-bezier(0.22, 1, 0.36, 1)",
       },
       keyframes: {
         "accordion-down": {
@@ -101,35 +89,10 @@ export default {
           from: { height: "var(--radix-accordion-content-height)" },
           to: { height: "0" },
         },
-        "fade-in-up": {
-          from: { opacity: "0", transform: "translateY(30px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
-        },
-        "ken-burns": {
-          "0%": { transform: "scale(1)" },
-          "100%": { transform: "scale(1.1)" },
-        },
-        "pulse-slow": {
-          "0%, 100%": { opacity: "1" },
-          "50%": { opacity: "0.8" },
-        },
-        float: {
-          "0%, 100%": { transform: "translateY(0)" },
-          "50%": { transform: "translateY(-10px)" },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
-        "fade-in-up": "fade-in-up 0.8s ease-out forwards",
-        "ken-burns": "ken-burns 20s ease-out infinite alternate",
-        "pulse-slow": "pulse-slow 3s ease-in-out infinite",
-        float: "float 4s ease-in-out infinite",
-      },
-      boxShadow: {
-        glow: "0 0 40px rgba(45, 212, 191, 0.25)",
-        "glow-lg": "0 0 60px rgba(45, 212, 191, 0.35)",
-        "glow-amber": "0 4px 12px rgba(217, 119, 6, 0.3)",
       },
     },
   },

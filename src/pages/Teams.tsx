@@ -1,154 +1,113 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
-import { teams } from "@/data/teams";
-import { assetUrl } from "@/lib/assetUrl";
+import { useEffect, useRef, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import ExplodedTeams from "@/components/fx/ExplodedTeams";
+import PeoplePanels from "@/components/fx/PeoplePanels";
+import WeAreAce from "@/components/fx/WeAreAce";
 import Seo from "@/components/Seo";
-import BackgroundGlow from "@/components/BackgroundGlow";
+import SmartImage from "@/components/SmartImage";
+import { Button } from "@/components/ui/button";
+import { portrait, teams, type TeamName } from "@/data/teams";
+import { useStill } from "@/lib/motion";
+import { cn } from "@/lib/utils";
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: { 
-    opacity: 1, 
-    transition: { staggerChildren: 0.1 } 
-  }
+const TABS: [TeamName, string][] = [
+  ["Core Team", "Core"],
+  ["Executive Team", "Executive"],
+  ["Web Team", "Web"],
+  ["Design Team", "Design"],
+  ["Content Team", "Content"],
+  ["Marketing And Outreach Team", "Marketing"],
+  ["Photography Team", "Photography"],
+  ["Faculty Co-ordinator", "Faculty"],
+];
+/** How a group is named on the page. */
+const TITLES: Record<TeamName, string> = {
+  "Core Team": "Core team",
+  "Executive Team": "Executive team",
+  "Web Team": "Web team",
+  "Design Team": "Design team",
+  "Content Team": "Content team",
+  "Marketing And Outreach Team": "Marketing and outreach team",
+  "Photography Team": "Photography team",
+  "Faculty Co-ordinator": "Faculty coordinators",
 };
-
-const itemVariants = {
-  hidden: { y: 20, opacity: 0 },
-  visible: { 
-    y: 0, 
-    opacity: 1,
-    transition: { type: "spring" as const, stiffness: 100, damping: 15 } 
-  }
+const COLOURS: Partial<Record<TeamName, string>> = {
+  "Web Team": "bg-team-web",
+  "Design Team": "bg-team-design",
+  "Content Team": "bg-team-content",
+  "Marketing And Outreach Team": "bg-team-marketing",
+  "Photography Team": "bg-team-photo",
 };
 
 export default function TeamsPage() {
-  const [activeTab, setActiveTab] = useState("Core Team");
-  const [clickedMember, setClickedMember] = useState<string | null>(null);
+  const asked = useSearchParams()[0].get("team") as TeamName;
+  const [group, setGroup] = useState<TeamName>(teams[asked] ? asked : "Core Team");
+  const members = useRef<HTMLElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  const still = useStill();
+  const people = teams[group];
+
+  // on phones the row scrolls sideways: keep the chosen tab in view
+  useEffect(() => {
+    const row = tabs.current!;
+    const tab = row.querySelector<HTMLElement>("[aria-pressed=true]")!;
+    row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2 });
+  }, [group]);
+
+  const pick = (g: TeamName) => {
+    setGroup(g);
+    members.current?.scrollIntoView({ behavior: still ? "auto" : "smooth" });
+  };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden gradient-page">
-      <Seo
-        title="Teams"
-        description="Meet the leadership, executive members, and coordinators behind the Association of Computer Engineers (ACE)."
-      />
-      {/* Background Glows */}
-      <BackgroundGlow />
+    <>
+      <Seo title="Teams" description="Meet the students who run ACE: the core and executive teams, five working teams, and the faculty who guide them." />
 
-      <div className="relative z-20 pt-32 pb-20 px-6 max-w-7xl mx-auto">
-        {/* Header */}
-        <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-16">
-          <h1 className="text-5xl md:text-7xl font-black mb-4 tracking-tighter text-foreground">Our Leadership</h1>
-          <div className="w-24 h-2 bg-teal-400 mx-auto rounded-full mb-6 shadow-glow" />
-          <p className="text-muted-foreground text-lg font-medium italic">The brilliant minds behind ACE</p>
-        </motion.div>
-
-        {/* Tab Selection */}
-        <div className="flex flex-wrap justify-center gap-3 p-2 mb-24 glass-strong rounded-[2rem] w-fit mx-auto shadow-lg">
-          {Object.keys(teams).map((team) => {
-            const isActive = activeTab === team;
-            return (
-              <button 
-                key={team}
-                onClick={() => setActiveTab(team)}
-                className={`relative px-6 md:px-8 py-3 rounded-[1.5rem] text-xs md:text-sm font-black uppercase tracking-widest transition-colors duration-300 ${
-                  isActive 
-                    ? "text-white" 
-                    : "text-muted-foreground hover:text-foreground hover:bg-teal-400/10"
-                }`}
-              >
-                {isActive && (
-                  <motion.div
-                    layoutId="activeTeamTab"
-                    className="absolute inset-0 bg-teal-400 rounded-[1.5rem] shadow-glow"
-                    transition={{ type: "spring", bounce: 0.25, duration: 0.5 }}
-                  />
-                )}
-                <span className="relative z-10">{team}</span>
-              </button>
-            );
-          })}
+      <section className="shell grid items-center gap-x-16 gap-y-2 overflow-x-clip pt-16 lg:grid-cols-[1fr_1.05fr] lg:pt-10">
+        <div>
+          <h1 className="display">Five teams, one club</h1>
+          <p className="lede mt-5 max-w-[440px]">
+            Together they plan, build and promote every event we run. Pick a team to meet its people.
+          </p>
+          <Button size="lg" className="mt-8" onClick={() => pick("Core Team")}>Meet the core team</Button>
         </div>
+        <ExplodedTeams selected={group} onSelect={pick} />
+      </section>
 
-        {/* Members Grid */}
-        <div className="flex justify-center">
-          <motion.div 
-            variants={containerVariants}
-            initial="hidden"
-            animate="visible"
-            className="flex flex-wrap justify-center gap-8 w-full"
-          >
-            <AnimatePresence mode="wait">
-              {teams[activeTab]?.map((member) => (
-                <motion.div 
-                  variants={itemVariants}
-                  key={member.name} 
-                  whileHover={{ y: -10 }}
-                  onClick={() => setClickedMember(clickedMember === member.name ? null : member.name)}
-                  className="group cursor-pointer flex"
-                >
-                  {/* Glass Card */}
-                  <div className={`relative w-[250px] h-full flex flex-col overflow-hidden transition-all duration-500 backdrop-blur-3xl border rounded-[2.5rem] p-5 text-center ${
-                    clickedMember === member.name 
-                    ? "bg-teal-400/20 border-teal-400 shadow-glow-lg scale-[1.02]" 
-                    : "bg-foreground/5 border-white/60 hover:border-white/90 shadow-2xl"
-                  }`}>
-                    
-                    {/* Interior Lighting */}
-                    <div className="absolute inset-0 bg-gradient-to-tr from-white/20 to-transparent opacity-40 pointer-events-none" />
-
-                    {/* Image Squircle */}
-                    <div className="relative w-full h-[210px] mb-6 shrink-0">
-                      <div className={`absolute inset-0 rounded-[2rem] blur-2xl transition-opacity duration-500 ${
-                        clickedMember === member.name ? "bg-teal-400/60 opacity-100" : "bg-teal-400/20 opacity-0 group-hover:opacity-100"
-                      }`} />
-                      <div className={`relative w-full h-full rounded-[2rem] overflow-hidden border-2 transition-all duration-500 shadow-lg ${
-                        clickedMember === member.name ? "border-teal-400" : "border-white/50 group-hover:border-teal-400"
-                      }`}>
-                        <div className="w-full h-full transition-transform duration-700 group-hover:scale-105">
-                          <img
-                            src={assetUrl(member.image)}
-                            alt={member.name}
-                            loading="lazy"
-                            className="w-full h-full object-cover"
-                            style={{ 
-                              objectPosition: member.objectPosition || 'center',
-                              objectFit: member.objectFit || 'cover',
-                              transform: member.scale ? `scale(${member.scale})` : undefined
-                            }}
-                          />
-                        </div>
-                      </div>
-                    </div>
-
-                    {/* Text Content */}
-                    <div className="space-y-4 flex flex-col flex-grow">
-                      <h3 className={`font-bold text-lg tracking-tight transition-colors duration-300 ${
-                        clickedMember === member.name ? "text-foreground" : "text-foreground/80"
-                      }`}>
-                        {member.name}
-                      </h3>
-
-                      {/* Position Badge */}
-                      <div className="mt-auto pt-2">
-                        <div className={`inline-block px-5 py-2 rounded-xl backdrop-blur-xl border transition-all duration-500 ${
-                          clickedMember === member.name 
-                          ? "bg-teal-400 text-white border-teal-400 shadow-glow" 
-                          : "bg-white/50 border-white text-primary shadow-sm group-hover:shadow-glow group-hover:border-teal-400/40"
-                        }`}>
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em]">
-                          {member.role}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        </div>
-      </div>
+      <section ref={members} id="members" className="pb-20 pt-14 md:pb-28">
+        <div className="shell">
+          <div ref={tabs} role="group" aria-label="Choose a group" className="team-tabs">
+            {TABS.map(([g, label]) => (
+              <button key={g} type="button" aria-pressed={group === g} onClick={() => setGroup(g)}>{label}</button>
+            ))}
           </div>
+        </div>
+        <div aria-live="polite" className="shell mt-10 flex flex-wrap items-center justify-between gap-x-8 gap-y-2">
+          <h2 className="title flex items-center gap-4">
+            {COLOURS[group] && <span aria-hidden className={`h-7 w-7 shrink-0 rounded-md ${COLOURS[group]}`} />}
+            {TITLES[group]}
+          </h2>
+          <p className="text-muted-foreground">{people.length} {people.length === 1 ? "person" : "people"}</p>
+        </div>
+
+        {group === "Core Team" ? (
+          <div className="shell mt-10">
+            <PeoplePanels people={people} />
+          </div>
+        ) : (
+          <ul key={group} className={cn("shell mt-10 grid grid-cols-2 gap-x-4 gap-y-9 animate-in fade-in duration-300 md:grid-cols-3", people.length > 4 ? "lg:grid-cols-5" : "lg:grid-cols-4")}>
+            {people.map((m) => (
+              <li key={m.name}>
+                <SmartImage src={m.image} alt={m.name} sizes="(min-width: 1024px) 300px, (min-width: 768px) 32vw, 46vw" className="aspect-[4/5] rounded-lg" imgStyle={portrait(m)} />
+                <h3 className="mt-3 text-lg font-semibold leading-snug [overflow-wrap:anywhere]">{m.name}</h3>
+                <p className="text-base text-muted-foreground">{m.role}</p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <WeAreAce />
+    </>
   );
 }

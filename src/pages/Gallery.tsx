@@ -1,312 +1,96 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { X, ChevronLeft, ChevronRight } from "lucide-react";
-import { academicYears, getEventsForYear, getSearchableEvents, filterEvents } from "@/data/completedEvents";
-import { assetUrl } from "@/lib/assetUrl";
-import EventFilterBar from "@/components/EventFilterBar";
-import GalleryEventCard from "@/components/GalleryEventCard";
-import YearPager from "@/components/YearPager";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { toast } from "sonner";
+import EventArchive from "@/components/EventArchive";
+import FilmStrip from "@/components/fx/FilmStrip";
 import Seo from "@/components/Seo";
-import BackgroundGlow from "@/components/BackgroundGlow";
+import { getEventBySlug, getEventRoute } from "@/data/completedEvents";
+import { assetUrl, photoSet } from "@/lib/assetUrl";
 
-const orderedYears = [...academicYears].reverse();
+// both need the animation library, so they arrive after the photos
+const loadLightbox = () => import("@/components/Lightbox");
+const loadBar = () => import("@/components/SelectionBar");
+const Lightbox = lazy(loadLightbox);
+const SelectionBar = lazy(loadBar);
 
+// scripts/upload-to-r2.mjs reads these paths from this file
 const galleryImages = [
-  { src: "/gallery1.jpeg", alt: "ACE Team AY 2026-2027" },
-  { src: "/gallery3.webp", alt: "ACE Team AY 2025-2026" },
-  { src: "/hero3.webp", alt: "Interrupt '25" },
-  { src: "/gallery5.webp", alt: "Hackerrupt '25" },
+  { src: "/gallery1.jpeg", alt: "ACE team, 2026-2027" },
+  { src: "/gallery3.webp", alt: "ACE team, 2025-2026" },
+  { src: "/hero3.webp", alt: "Interrupt'25" },
+  { src: "/gallery5.webp", alt: "Hackerrupt'24 prize giving" },
 ];
 
+/** Shared by the strip and the glow behind it, so each photo is downloaded once. */
+const SIZES = "(max-width: 760px) 72vw, min(1232px, 76vw)";
+
 export default function GalleryPage() {
-  const [index, setIndex] = useState(0);
-  const [selected, setSelected] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
-
-  const [searchParams, setSearchParams] = useSearchParams();
-  const yearParam = searchParams.get("year");
-  const activeYear = yearParam && orderedYears.includes(yearParam) ? yearParam : orderedYears[0];
-
-  const [query, setQuery] = useState("");
-  const [type, setType] = useState<string | null>(null);
-  const [month, setMonth] = useState<string | null>(null);
-  const [yearFilter, setYearFilter] = useState<string | null>(null);
-  const isSearching = query.trim() !== "" || type !== null || month !== null || yearFilter !== null;
-
-  const searchResults = useMemo(
-    () => filterEvents(getSearchableEvents(), { query, type, month, academicYear: yearFilter }),
-    [query, type, month, yearFilter],
-  );
-
-  const activeYearEvents = useMemo(() => getEventsForYear(activeYear), [activeYear]);
-
-  const handleYearChange = (yr: string) => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.set("year", yr);
-      return next;
-    }, { replace: true });
-  };
+  const [front, setFront] = useState(0);
+  const [open, setOpen] = useState<number | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
+  const [used, setUsed] = useState(false); // stays true, so the toolbar can also animate out
+  const events = picked.map((slug) => getEventBySlug(slug)!);
 
   useEffect(() => {
-    const checkMobile = () => setIsMobile(window.innerWidth < 768);
-    checkMobile();
-    window.addEventListener("resize", checkMobile);
-    return () => window.removeEventListener("resize", checkMobile);
+    const later = setTimeout(() => (loadLightbox(), loadBar()), 3000);
+    return () => clearTimeout(later);
   }, []);
 
-  const next = () => setIndex((prev) => (prev + 1) % galleryImages.length);
-  const prev = () => setIndex((prev) => (prev - 1 + galleryImages.length) % galleryImages.length);
+  const toggle = useCallback((slug: string) => {
+    setUsed(true);
+    setPicked((p) => (p.includes(slug) ? p.filter((s) => s !== slug) : [...p, slug]));
+  }, []);
+
+  const copy = async () => {
+    const text = events.map((e) => `${e.name}: ${e.driveLink ?? location.origin + getEventRoute(e)}`).join("\n");
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(`${events.length} ${events.length === 1 ? "link" : "links"} copied`);
+    } catch {
+      toast.error("Your browser blocked copying. Open each event and copy its address instead.");
+    }
+  };
+  const clear = () => {
+    setPicked([]);
+    toast("Selection cleared", { action: { label: "Undo", onClick: () => setPicked(picked) } });
+  };
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden gradient-page pt-24 pb-20 px-6">
-      <Seo
-        title="Gallery"
-        description="Photos from ACE's events, hackathons, and team moments at Sri Venkateswara College of Engineering."
-      />
-      {/* Background Glows */}
-      <BackgroundGlow blur={140} />
+    <>
+      <Seo title="Gallery" description="Photos of ACE's teams, hackathons and symposiums at Sri Venkateswara College of Engineering." />
 
-      {/* Header */}
-      <motion.div 
-        initial={{ opacity: 0, y: -20 }} 
-        animate={{ opacity: 1, y: 0 }} 
-        className="text-center mb-2 relative z-10"
-      >
-        <h2 className="text-5xl md:text-6xl font-bold mb-4 text-foreground">
-          Gallery
-        </h2>
-        <div className="w-24 h-2 bg-teal-400 mx-auto rounded-full mb-4 shadow-glow" />
-        <p className="text-muted-foreground text-lg font-medium italic">
-          Capturing the scale of our innovation and teamwork
-        </p>
-      </motion.div>
-
-      {/* 3D Carousel Container */}
-      <div className="relative h-[500px] md:h-[700px] flex items-center justify-center perspective-2000 z-20 -mt-8">
-        <div className="relative w-full max-w-[1600px] h-full flex items-center justify-center">
-          <AnimatePresence mode="popLayout" initial={false}>
-            {[-1, 0, 1].map((offset) => {
-              const itemIndex = (index + offset + galleryImages.length) % galleryImages.length;
-              const isCenter = offset === 0;
-
-              return (
-                <motion.div
-                  key={`${itemIndex}-${offset}`}
-                  initial={{ opacity: 0, scale: 0.8, x: offset * 800 }}
-                  animate={{
-                    opacity: isCenter ? 1 : 0.4,
-                    // Slightly reduced scale for mobile center card
-                    scale: isCenter ? (isMobile ? 1.1 : 1.15) : 0.8,
-                    // Adjusted X offset for the smaller mobile card width
-                    x: offset * (isMobile ? 260 : 600),
-                    zIndex: isCenter ? 50 : 10,
-                    rotateY: offset * -15,
-                  }}
-                  exit={{ opacity: 0, scale: 0.8, x: offset * -800 }}
-                  transition={{
-                    type: "tween",
-                    ease: [0.4, 0, 0.2, 1],
-                    duration: 0.7
-                  }}
-                  onClick={() => isCenter ? setSelected(galleryImages[itemIndex].src) : setIndex(itemIndex)}
-                  // Reduced mobile card width from 340px to 280px
-                  className="absolute cursor-pointer w-[280px] md:w-[800px] aspect-video rounded-[2rem] md:rounded-[3rem] overflow-visible"
-                >
-                  <div className={`relative w-full h-full backdrop-blur-3xl overflow-hidden transition-all duration-700 rounded-[2rem] md:rounded-[3rem] ${
-                    isCenter
-                      ? "shadow-glow-lg ring-2 ring-teal-400/20"
-                      : "opacity-60 ring-1 ring-white/20"
-                  }`}>
-                    <img
-                      src={assetUrl(galleryImages[itemIndex].src)}
-                      alt={galleryImages[itemIndex].alt}
-                      loading={isCenter ? "eager" : "lazy"}
-                      className="w-full h-full object-cover"
-                    />
-
-                    {/* Desktop-only Description (Inside Image) */}
-                    {isCenter && !isMobile && (
-                      <motion.div
-                        initial={{ opacity: 0, y: -10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="absolute top-6 right-6 w-max px-4 py-1.5 bg-white/90 backdrop-blur-xl rounded-full shadow-lg border border-white/60"
-                      >
-                        <p className="text-xs font-bold uppercase tracking-wider text-primary">
-                          {galleryImages[itemIndex].alt}
-                        </p>
-                      </motion.div>
-                    )}
-                  </div>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </div>
-
-        {/* Mobile-only Description (Positioned below center card) */}
-        {isMobile && (
-          <div className="absolute bottom-16 left-1/2 -translate-x-1/2 w-[90%] z-[60]">
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mx-auto w-fit max-w-[80vw] px-4 py-1.5 bg-white/90 backdrop-blur-xl rounded-full shadow-lg border border-white/60 text-center"
-            >
-              <p className="text-xs font-bold uppercase tracking-wider text-primary break-words">
-                {galleryImages[index].alt}
-              </p>
-            </motion.div>
-          </div>
-        )}
-
-        {/* Navigation Controls */}
-        <div className="absolute bottom-0 flex gap-8 z-50">
-          <button
-            onClick={prev}
-            aria-label="Previous image"
-            className="p-4 md:p-5 rounded-full glass-strong text-primary hover:bg-teal-400 hover:text-white transition-all shadow-xl hover:scale-110 active:scale-95"
-          >
-            <ChevronLeft size={20} className="md:w-7 md:h-7" />
-          </button>
-          <button
-            onClick={next}
-            aria-label="Next image"
-            className="p-4 md:p-5 rounded-full glass-strong text-primary hover:bg-teal-400 hover:text-white transition-all shadow-xl hover:scale-110 active:scale-95"
-          >
-            <ChevronRight size={20} className="md:w-7 md:h-7" />
-          </button>
-        </div>
-      </div>
-
-      {/* Thumbnail Indicators */}
-      <div className="flex justify-center gap-2 mt-8 z-10 relative">
-        {galleryImages.map((_, i) => (
-          <button
-            key={i}
-            onClick={() => setIndex(i)}
-            aria-label={`Go to image ${i + 1}`}
-            aria-current={i === index}
-            className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${
-              i === index ? "bg-primary w-6" : "bg-muted-foreground/30 hover:bg-muted-foreground/50"
-            }`}
-          />
+      <div className="relative isolate overflow-clip">
+      {/* the room takes its light from the photo in front: blurred small, then scaled up, which is far cheaper than a full-size blur */}
+      <div aria-hidden className="absolute inset-0 -z-10 [mask-image:linear-gradient(transparent,#000_30%,#000_60%,transparent)]">
+        {galleryImages.map((p, i) => (
+          <img key={p.src} {...{ fetchpriority: i ? "low" : "high" }} sizes={SIZES} srcSet={photoSet(p.src)} src={assetUrl(p.src)} alt="" className={`absolute inset-0 m-auto h-[10%] w-[10%] scale-[11] object-cover blur-[8px] saturate-150 transition-opacity duration-700 ${i === front ? "opacity-40" : "opacity-0"}`} />
         ))}
       </div>
+      <div className="shell pb-6 pt-16 md:pt-20">
+        <h1 className="display">Gallery</h1>
+        <p className="lede mt-4">The people and the days we'd like to remember.</p>
+      </div>
 
-      {/* Lightbox Overlay */}
-      <AnimatePresence>
-        {selected && (
-          <motion.div
-            initial={{ opacity: 0 }} 
-            animate={{ opacity: 1 }} 
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[200] bg-foreground/90 backdrop-blur-2xl flex items-center justify-center p-4"
-            onClick={() => setSelected(null)}
-          >
-            <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              className="relative max-w-[95vw] max-h-[90vh]"
-            >
-              <img
-                src={assetUrl(selected)}
-                className="w-full h-full object-contain rounded-[2rem] shadow-2xl"
-                alt={galleryImages.find((img) => img.src === selected)?.alt ?? "Gallery image enlarged"}
-              />
-              <button
-                aria-label="Close enlarged image"
-                className="absolute -top-12 right-0 text-white hover:text-teal-400 transition-colors"
-                onClick={() => setSelected(null)}
-              >
-                <X size={32} />
-              </button>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <FilmStrip label="Club photos" photos={galleryImages} sizes={SIZES} onFront={setFront} onOpen={setOpen} />
+      </div>
+      {open !== null && (
+        <Suspense fallback={null}>
+          <Lightbox photos={galleryImages} index={open} onChange={setOpen} />
+        </Suspense>
+      )}
 
-      {/* Event Photo Albums */}
-      <section className="relative py-16 max-w-7xl mx-auto z-10">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-14"
-        >
-          <span className="text-primary font-extrabold tracking-[0.2em] uppercase text-sm mb-3 block">
-            Relive Every Moment
-          </span>
-          <h2 className="text-5xl md:text-6xl font-bold mb-4 text-foreground">
-            Event Photo Albums
-          </h2>
-          <div className="w-32 h-2 bg-teal-400 mx-auto rounded-full shadow-glow mb-6" />
-          <p className="text-muted-foreground text-lg font-medium max-w-2xl mx-auto">
-            Full photo albums for each event, hosted on Google Drive. Albums are being added
-            progressively — events without a link yet are marked "Coming Soon".
-          </p>
-        </motion.div>
-
-        <EventFilterBar
-          query={query}
-          onQueryChange={setQuery}
-          type={type}
-          onTypeChange={setType}
-          month={month}
-          onMonthChange={setMonth}
-          year={yearFilter}
-          onYearChange={setYearFilter}
-        />
-
-        {isSearching ? (
-          <div>
-            <p className="text-center text-sm font-semibold text-muted-foreground mb-8">
-              {searchResults.length} result{searchResults.length === 1 ? "" : "s"}
-            </p>
-            {searchResults.length > 0 ? (
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {searchResults.map((event) => (
-                  <GalleryEventCard key={event.slug} event={event} />
-                ))}
-              </div>
-            ) : (
-              <p className="text-center text-muted-foreground py-12">
-                No events match your search or filters.
-              </p>
-            )}
-          </div>
-        ) : (
-          <>
-            <YearPager years={orderedYears} activeYear={activeYear} onChange={handleYearChange} />
-
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeYear}
-                initial={{ opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.3 }}
-              >
-                {activeYearEvents.length > 0 ? (
-                  <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {activeYearEvents.map((event) => (
-                      <GalleryEventCard key={event.slug} event={event} />
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-center text-muted-foreground py-12">
-                    No events recorded for this year yet.
-                  </p>
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </>
-        )}
+      <section className="shell py-24 md:py-32">
+        <h2 className="display">Browse by event</h2>
+        <p className="lede mb-10 mt-4 max-w-[680px]">
+          Every event on record, year by year. Select a few to copy their links in one go.
+        </p>
+        <EventArchive picked={picked} onToggle={toggle} />
       </section>
 
-          </div>
+      {used && (
+        <Suspense fallback={null}>
+          <SelectionBar events={events} onCopy={copy} onClear={clear} />
+        </Suspense>
+      )}
+    </>
   );
 }

@@ -1,6 +1,6 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
-
-const WINDOW_SIZE = 2;
+import { useEffect, useRef } from "react";
+import { useStill } from "@/lib/motion";
+import { completedEvents } from "@/data/completedEvents";
 
 interface YearPagerProps {
   /** Years ordered newest-first. */
@@ -9,55 +9,51 @@ interface YearPagerProps {
   onChange: (year: string) => void;
 }
 
+const BAR = 84; // height in px of the busiest year
+
+/** Every academic year as a bar as tall as its number of events. Scrolls sideways on phones and keeps the chosen year in view. */
 export default function YearPager({ years, activeYear, onChange }: YearPagerProps) {
-  const activeIndex = Math.max(0, years.indexOf(activeYear));
-  const canGoNewer = activeIndex > 0;
-  const canGoOlder = activeIndex < years.length - 1;
+  const still = useStill();
+  const row = useRef<HTMLDivElement>(null);
+  const counts = years.map((y) => completedEvents.filter((e) => e.academicYear === y).length);
+  const most = Math.max(...counts);
 
-  const goNewer = () => canGoNewer && onChange(years[activeIndex - 1]);
-  const goOlder = () => canGoOlder && onChange(years[activeIndex + 1]);
-
-  // Window always leads with the active year, so one click on an arrow both
-  // shifts the view and switches the selection to that adjacent year.
-  const visibleYears = years.slice(activeIndex, activeIndex + WINDOW_SIZE);
+  const moved = useRef(activeYear !== years[0]);
+  useEffect(() => {
+    if (!moved.current) return void (moved.current = true); // the first year is already in view
+    const on = row.current?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (on) row.current!.scrollTo({ left: on.offsetLeft - (row.current!.offsetWidth - on.offsetWidth) / 2, behavior: still ? "auto" : "smooth" });
+  }, [activeYear, still]);
 
   return (
-    <div className="flex items-center justify-center gap-3 mb-12">
-      <button
-        onClick={goNewer}
-        disabled={!canGoNewer}
-        aria-label="Go to newer year"
-        title="Newer year"
-        className="w-10 h-10 shrink-0 rounded-full glass bg-white/40 border border-white/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-white/70 transition-all disabled:opacity-30 disabled:pointer-events-none"
-      >
-        <ChevronLeft size={18} />
-      </button>
-
-      <div className="glass h-auto p-1.5 rounded-full flex items-center gap-1 bg-white/40 min-w-[220px] justify-center">
-        {visibleYears.map((yr, i) => (
-          <button
-            key={yr}
-            onClick={() => onChange(yr)}
-            className={`rounded-full px-5 py-2.5 text-sm font-bold transition-all whitespace-nowrap ${
-              yr === activeYear
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "text-foreground/70 hover:bg-white/60"
-            } ${i === 1 ? "hidden sm:inline-flex" : ""}`}
-          >
-            {yr}
-          </button>
-        ))}
-      </div>
-
-      <button
-        onClick={goOlder}
-        disabled={!canGoOlder}
-        aria-label="Go to older year"
-        title="Older year"
-        className="w-10 h-10 shrink-0 rounded-full glass bg-white/40 border border-white/50 flex items-center justify-center text-muted-foreground hover:text-primary hover:bg-white/70 transition-all disabled:opacity-30 disabled:pointer-events-none"
-      >
-        <ChevronRight size={18} />
-      </button>
+    <div
+      ref={row}
+      role="group"
+      aria-label="Academic year"
+      className="scrollbar-hide relative -mx-6 mb-12 flex gap-2 overflow-x-auto px-6 md:mx-0 md:px-0"
+    >
+      {years.map((y, i) => (
+        <button
+          key={y}
+          type="button"
+          aria-pressed={y === activeYear}
+          onClick={() => onChange(y)}
+          className="group flex min-w-[92px] flex-1 flex-col justify-end text-left -outline-offset-4"
+        >
+          <span className="text-xl font-semibold leading-none tracking-[-0.03em] text-muted-foreground transition-colors duration-150 group-hover:text-foreground group-aria-pressed:text-foreground">
+            {counts[i]}
+            <span className="sr-only"> events in</span>
+          </span>
+          <span
+            aria-hidden
+            style={{ height: Math.max(6, (counts[i] / most) * BAR) }}
+            className="mt-2.5 block w-full rounded-t-md bg-[#1E2946] transition-colors duration-300 group-hover:bg-[#33406A] group-aria-pressed:bg-[linear-gradient(165deg,#F3DCA8,#B07F3C)]"
+          />
+          <span className="flex min-h-11 w-full items-center whitespace-nowrap border-t border-line text-base font-[550] tabular-nums text-muted-foreground transition-colors duration-150 group-hover:text-foreground group-aria-pressed:border-primary group-aria-pressed:text-foreground">
+            {y}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

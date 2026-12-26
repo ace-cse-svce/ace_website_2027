@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { toast } from "sonner";
-import { motion } from "framer-motion";
-import { Info } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import Seo from "@/components/Seo";
-import BackgroundGlow from "@/components/BackgroundGlow";
+import RankList from "@/components/fx/RankList";
+import { burst } from "@/components/fx/burst";
+import HoldButton from "@/components/HoldButton";
 import {
   roles,
   rolesForYear,
@@ -88,9 +89,16 @@ const formSchema = z
 
 type FormValues = z.infer<typeof formSchema>;
 
+/** Everything a visitor must fill in; the Drive link is optional and the honeypot is not theirs to see. */
+const REQUIRED = [
+  "name", "collegeEmail", "personalEmail", "phoneNumber", "registrationNumber", "yearOfStudy", "programme", "section",
+  "gender", "residency", "rolePreference1", "justification1", "rolePreference2", "justification2", "codingLanguages",
+] as const satisfies readonly (keyof FormValues)[];
+
 export default function Join() {
   const form = useForm<FormValues>({
     resolver: zodResolver(formSchema),
+    mode: "onTouched", // check a field when the visitor leaves it, not while they type
     defaultValues: {
       name: "",
       collegeEmail: "",
@@ -113,6 +121,10 @@ export default function Join() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const applicationsClosed = isApplicationsClosed();
+  const receipt = useRef<HTMLDivElement>(null);
+
+  const answers = form.watch(REQUIRED);
+  const answered = answers.filter((v) => v?.trim()).length;
 
   const selectedYear = form.watch("yearOfStudy");
   const pref1 = form.watch("rolePreference1");
@@ -128,6 +140,14 @@ export default function Join() {
   useEffect(() => {
     if (form.getValues("rolePreference2") === pref1) form.resetField("rolePreference2");
   }, [pref1]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the success card replaces the form: move focus to it and celebrate once
+  useEffect(() => {
+    if (!submitted || !receipt.current) return;
+    receipt.current.focus();
+    receipt.current.scrollIntoView({ block: "center" });
+    burst(receipt.current);
+  }, [submitted]);
 
   async function onSubmit(values: FormValues) {
     if (values.website) return; // honeypot triggered — silently drop
@@ -167,75 +187,52 @@ export default function Join() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden gradient-page pt-32 pb-20 px-6">
+    <div className="shell pb-24 pt-16 md:pb-32 md:pt-20">
       <Seo
-        title="Join ACE"
+        title="Join"
         description="Apply for a core, executive, or team role with the Association of Computer Engineers at SVCE."
       />
-      <BackgroundGlow />
 
-      <div className="relative z-10 max-w-3xl mx-auto">
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="text-center mb-8"
-        >
-          <h1 className="text-4xl md:text-5xl font-black tracking-tight text-foreground">Join ACE</h1>
-          <div className="w-20 h-1.5 bg-teal-400 mx-auto rounded-full my-4 shadow-glow" />
-          <p className="text-muted-foreground font-medium">
-            Recruiting for various roles for AY 2026-27. Fill this out honestly — we read every response.
-          </p>
-        </motion.div>
+      <h1 className="display">Join ACE</h1>
 
-        {!applicationsClosed && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="flex items-start gap-3 rounded-2xl bg-teal-50 border border-teal-200 p-4 mb-8 text-sm text-teal-900"
-          >
-            <Info size={18} className="shrink-0 mt-0.5 text-teal-600" />
-            <p>
-              All roles will go through an interview after shortlisting. Final role assignment and selection
-              will be decided based on that interview — not on preference order alone.
-            </p>
-          </motion.div>
-        )}
-
-        {applicationsClosed ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass rounded-[2rem] p-10 text-center"
-          >
-            <h2 className="text-2xl font-bold text-foreground mb-2">Applications are closed</h2>
+      {applicationsClosed ? (
+        <>
+          <div className="mt-8 grid gap-x-16 gap-y-5 rounded-lg bg-surface p-7 md:p-10 lg:grid-cols-[1fr_1.1fr]">
+            <h2 className="title">Applications are closed for now</h2>
             <p className="text-muted-foreground">
-              The recruitment window for AY 2026-27 closed on 15 July 2026. Thanks for your interest —
-              follow{" "}
-              <a
-                href="https://www.instagram.com/acesvce/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-primary font-semibold hover:underline"
-              >
+              The recruitment window for the 2026-27 academic year closed on 15 July 2026. Follow{" "}
+              <a href="https://www.instagram.com/acesvce/" target="_blank" rel="noopener noreferrer" className="text-foreground underline decoration-primary underline-offset-4">
                 @acesvce
               </a>{" "}
-              for future openings.
+              for the next one. Until then, you can still tell us what you'd like from the club.
             </p>
-          </motion.div>
-        ) : submitted ? (
-          <motion.div
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="glass rounded-[2rem] p-10 text-center"
-          >
-            <h2 className="text-2xl font-bold text-foreground mb-2">Application received</h2>
-            <p className="text-muted-foreground">
-              Thanks for applying to ACE. We'll reach out on your college email once shortlisting begins.
-            </p>
-          </motion.div>
-        ) : (
+          </div>
+          <div className="mt-24"><RankList /></div>
+        </>
+      ) : submitted ? (
+        <div ref={receipt} tabIndex={-1} className="mt-10 max-w-3xl rounded-lg bg-surface p-8 outline-none md:p-12">
+          <h2 className="title">Application received</h2>
+          <p className="mt-3 max-w-[520px] text-muted-foreground">
+            Thanks for applying to ACE. We'll reach out on your college email once shortlisting begins.
+          </p>
+        </div>
+      ) : (
+        <div className="max-w-3xl">
+          <p className="lede mt-4">
+            Recruiting for various roles for AY 2026-27. Fill this out honestly: we read every response.
+          </p>
+          <p className="mb-10 mt-3 text-muted-foreground">
+            Every role has an interview after shortlisting. Final selection is decided in that interview, not by preference order alone.
+          </p>
+
+          <div className="sticky top-[var(--nav)] z-20 -mx-6 bg-background px-6 pb-4 pt-3">
+            <p className="text-sm font-semibold tabular-nums" id="join-progress">{answered} of {REQUIRED.length} questions answered</p>
+            <div role="progressbar" aria-labelledby="join-progress" aria-valuemin={0} aria-valuemax={REQUIRED.length} aria-valuenow={answered} className="mt-2 h-0.5 bg-line">
+              <div className="h-full origin-left bg-primary transition-transform duration-300" style={{ transform: `scaleX(${answered / REQUIRED.length})` }} />
+            </div>
+          </div>
           <Form {...form}>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="glass rounded-[2rem] p-6 md:p-10 space-y-8">
+            <form noValidate onSubmit={form.handleSubmit(onSubmit)} className="relative mt-6 space-y-10">
               {/* Honeypot — hidden from real users, catches naive bots */}
               <input
                 type="text"
@@ -252,7 +249,7 @@ export default function Join() {
                   name="name"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Full Name</FormLabel>
+                      <FormLabel>Full name</FormLabel>
                       <FormControl>
                         <Input placeholder="Your name" {...field} />
                       </FormControl>
@@ -266,7 +263,7 @@ export default function Join() {
                   name="collegeEmail"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>College Email Address</FormLabel>
+                      <FormLabel>College email address</FormLabel>
                       <FormControl>
                         <Input placeholder="you@svce.ac.in" {...field} />
                       </FormControl>
@@ -280,7 +277,7 @@ export default function Join() {
                   name="personalEmail"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Personal Email Address</FormLabel>
+                      <FormLabel>Personal email address</FormLabel>
                       <FormControl>
                         <Input placeholder="you@gmail.com" {...field} />
                       </FormControl>
@@ -294,7 +291,7 @@ export default function Join() {
                   name="phoneNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Phone Number</FormLabel>
+                      <FormLabel>Phone number</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="9876543210"
@@ -313,10 +310,10 @@ export default function Join() {
                   name="registrationNumber"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Registration Number</FormLabel>
+                      <FormLabel>Registration number</FormLabel>
                       <FormControl>
-                        <div className="flex items-center rounded-md border border-input bg-background overflow-hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-                          <span className="px-3 h-10 flex items-center text-sm font-semibold text-muted-foreground bg-muted border-r border-input select-none">
+                        <div className="flex items-center overflow-hidden rounded-md border border-input bg-background transition-colors duration-150 focus-within:border-foreground focus-within:outline focus-within:outline-2 focus-within:outline-foreground hover:border-muted-foreground">
+                          <span className="flex h-12 select-none items-center border-r border-input bg-surface px-3 font-semibold tabular-nums text-muted-foreground">
                             {REGISTRATION_PREFIX}
                           </span>
                           <input
@@ -327,12 +324,12 @@ export default function Join() {
                             inputMode="numeric"
                             maxLength={9}
                             placeholder="XXXXXXXXX"
-                            className="flex-1 h-10 px-3 py-2 text-sm bg-transparent outline-none placeholder:text-muted-foreground"
+                            className="h-12 min-w-0 flex-1 bg-transparent px-3 text-base tabular-nums outline-none placeholder:text-muted-foreground"
                             onChange={(e) => field.onChange(e.target.value.replace(/\D/g, "").slice(0, 9))}
                           />
                         </div>
                       </FormControl>
-                      <FormDescription>Your register number starts with {REGISTRATION_PREFIX} — enter the remaining 9 digits.</FormDescription>
+                      <FormDescription>Your register number starts with {REGISTRATION_PREFIX} so enter the remaining 9 digits.</FormDescription>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -343,7 +340,7 @@ export default function Join() {
                   name="yearOfStudy"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Year of Study</FormLabel>
+                      <FormLabel>Year of study</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -368,7 +365,7 @@ export default function Join() {
                   name="programme"
                   render={({ field }) => (
                     <FormItem className="md:col-span-2">
-                      <FormLabel>Programme Pursuing</FormLabel>
+                      <FormLabel>Programme</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger>
@@ -420,11 +417,11 @@ export default function Join() {
                     <FormItem>
                       <FormLabel>Gender</FormLabel>
                       <FormControl>
-                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex gap-6 pt-2">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex min-h-12 items-center gap-6">
                           {genders.map((g) => (
                             <div key={g} className="flex items-center gap-2">
                               <RadioGroupItem value={g} id={`gender-${g}`} />
-                              <Label htmlFor={`gender-${g}`} className="font-normal cursor-pointer">
+                              <Label htmlFor={`gender-${g}`} className="flex min-h-11 cursor-pointer items-center text-base font-normal">
                                 {g}
                               </Label>
                             </div>
@@ -441,13 +438,13 @@ export default function Join() {
                   name="residency"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Day Scholar / Hosteller</FormLabel>
+                      <FormLabel>Day scholar or hosteller</FormLabel>
                       <FormControl>
-                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex gap-6 pt-2">
+                        <RadioGroup onValueChange={field.onChange} value={field.value} className="flex min-h-12 items-center gap-6">
                           {residencies.map((r) => (
                             <div key={r} className="flex items-center gap-2">
                               <RadioGroupItem value={r} id={`residency-${r}`} />
-                              <Label htmlFor={`residency-${r}`} className="font-normal cursor-pointer">
+                              <Label htmlFor={`residency-${r}`} className="flex min-h-11 cursor-pointer items-center text-base font-normal">
                                 {r}
                               </Label>
                             </div>
@@ -460,13 +457,13 @@ export default function Join() {
                 />
               </div>
 
-              <div className="border-t border-border/50 pt-8 space-y-6">
+              <div className="space-y-6 border-t border-line pt-10">
                 <FormField
                   control={form.control}
                   name="rolePreference1"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Role Preference 1</FormLabel>
+                      <FormLabel>First role preference</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={!selectedYear}>
                         <FormControl>
                           <SelectTrigger>
@@ -493,9 +490,9 @@ export default function Join() {
                   name="justification1"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Justify Your Choice of Preference 1</FormLabel>
+                      <FormLabel>Why this role? (first preference)</FormLabel>
                       <FormControl>
-                        <Textarea rows={3} placeholder="Why this role?" {...field} />
+                        <Textarea rows={3} placeholder="At least 20 characters" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -507,7 +504,7 @@ export default function Join() {
                   name="rolePreference2"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Role Preference 2</FormLabel>
+                      <FormLabel>Second role preference</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value} disabled={!selectedYear}>
                         <FormControl>
                           <SelectTrigger>
@@ -534,9 +531,9 @@ export default function Join() {
                   name="justification2"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Justify Your Choice of Preference 2</FormLabel>
+                      <FormLabel>Why this role? (second preference)</FormLabel>
                       <FormControl>
-                        <Textarea rows={3} placeholder="Why this role?" {...field} />
+                        <Textarea rows={3} placeholder="At least 20 characters" {...field} />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -544,18 +541,18 @@ export default function Join() {
                 />
               </div>
 
-              <div className="border-t border-border/50 pt-8 space-y-6">
+              <div className="space-y-6 border-t border-line pt-10">
                 <FormField
                   control={form.control}
                   name="driveLink"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Works or Achievements (optional)</FormLabel>
+                      <FormLabel>Work or achievements (optional)</FormLabel>
                       <FormControl>
                         <Input placeholder="Public Google Drive link" {...field} />
                       </FormControl>
                       <FormDescription>
-                        Paste a public Drive link to anything relevant to your role — projects, designs, write-ups.
+                        Paste a public Drive link to anything relevant to your role: projects, designs, write-ups.
                         Sharing your work increases your chances of being selected.
                       </FormDescription>
                       <FormMessage />
@@ -578,14 +575,24 @@ export default function Join() {
                 />
               </div>
 
-              <Button type="submit" disabled={submitting} className="w-full rounded-full">
-                {submitting ? "Submitting..." : "Submit Application"}
-              </Button>
+              <div className="flex flex-wrap items-center gap-3">
+                <Button type="submit" size="lg" disabled={submitting} className="min-w-[210px] max-sm:w-full">
+                  {submitting && <Loader2 aria-hidden className="animate-spin" />}
+                  {submitting ? "Sending" : "Send application"}
+                </Button>
+                <HoldButton
+                  label="Hold to clear form"
+                  className="h-[52px] max-sm:w-full"
+                  onConfirm={() => {
+                    form.reset();
+                    toast("Form cleared");
+                  }}
+                />
+              </div>
             </form>
           </Form>
-        )}
-      </div>
-
-          </div>
+        </div>
+      )}
+    </div>
   );
 }

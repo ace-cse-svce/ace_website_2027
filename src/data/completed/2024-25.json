@@ -228,11 +228,11 @@
         {"position": "First", "name": "Abhijeet Dutta", "detail": "SVCE"},
         {"position": "First", "name": "Vijay R S", "detail": "SVCE"},
         {"position": "Second", "name": "Pavithran P K", "detail": "SVCE"},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Mathavan M", "detail": "Valliammai"},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Shiridevi S R", "detail": "SVCE"},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Sowmiya R", "detail": "SAIRAM"},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Sanjana B", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Vempalli Malini", "detail": null}
+        {"position": "Listed in results", "name": "Mathavan M", "detail": "Valliammai"},
+        {"position": "Listed in results", "name": "Shiridevi S R", "detail": "SVCE"},
+        {"position": "Listed in results", "name": "Sowmiya R", "detail": "SAIRAM"},
+        {"position": "Listed in results", "name": "Sanjana B", "detail": null},
+        {"position": "Listed in results", "name": "Vempalli Malini", "detail": null}
       ],
       "prizes": null,
       "requirements": null,
@@ -251,12 +251,12 @@
       "description": "A research paper presentation event covering topics such as AI, cybersecurity, data science, machine learning, blockchain, IoT, and cloud computing. Presentations were judged on research quality, clarity, depth of analysis, and problem-solving approach, with outstanding presentations recognized and awarded.",
       "participants": null,
       "winners": [
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Mavanticaa K P", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Balakrishnan", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Alagu Manikandan S", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Janani A", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Divya Shree M", "detail": null},
-        {"position": "Listed in results (exact placement unclear - OCR)", "name": "Harish Aravind B S", "detail": null}
+        {"position": "Listed in results", "name": "Mavanticaa K P", "detail": null},
+        {"position": "Listed in results", "name": "Balakrishnan", "detail": null},
+        {"position": "Listed in results", "name": "Alagu Manikandan S", "detail": null},
+        {"position": "Listed in results", "name": "Janani A", "detail": null},
+        {"position": "Listed in results", "name": "Divya Shree M", "detail": null},
+        {"position": "Listed in results", "name": "Harish Aravind B S", "detail": null}
       ],
       "prizes": null,
       "requirements": null,
@@ -287,7 +287,7 @@
     {
       "name": "Biz Prompt",
       "type": "Competition",
-      "date": "6th & 8th April 2025 (title page lists 8th April 2025; reflection report states '8th March 2025', likely a typo)",
+      "date": "6th & 8th April 2025",
       "venue": "CS Lab2",
       "description": "A two-phase tech-business event, 'BizPrompt Challenge', exclusively for 2nd and 3rd year CSE and AI&DS students. Phase 1 was a 30-minute online quiz on web development, UI/UX, and business thinking that shortlisted the top 15 teams; Phase 2 had finalists build and pitch a web-based product solution using AI tools and modern design principles.",
       "participants": "Top 15 teams shortlisted from Phase 1 online prelims",
@@ -298,7 +298,7 @@
         {"position": "Special Mention", "name": "Team Maverick", "detail": null},
         {"position": "Special Mention", "name": "Triers", "detail": null}
       ],
-      "prizes": "Participation certificates for all; prizes and recognition awarded to top-performing teams (specific amounts not stated)",
+      "prizes": "Participation certificates for all; prizes and recognition awarded to top-performing teams",
       "requirements": null,
       "academicYear": "2024-25",
       "isInterruptSubEvent": false,

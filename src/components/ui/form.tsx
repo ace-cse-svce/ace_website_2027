@@ -1,6 +1,7 @@
 import * as React from "react";
 import * as LabelPrimitive from "@radix-ui/react-label";
 import { Slot } from "@radix-ui/react-slot";
+import { Check } from "lucide-react";
 import { Controller, ControllerProps, FieldPath, FieldValues, FormProvider, useFormContext } from "react-hook-form";
 
 import { cn } from "@/lib/utils";
@@ -75,10 +76,23 @@ FormItem.displayName = "FormItem";
 const FormLabel = React.forwardRef<
   React.ElementRef<typeof LabelPrimitive.Root>,
   React.ComponentPropsWithoutRef<typeof LabelPrimitive.Root>
->(({ className, ...props }, ref) => {
-  const { error, formItemId } = useFormField();
+>(({ className, children, ...props }, ref) => {
+  const { error, isTouched, isDirty, formItemId } = useFormField();
 
-  return <Label ref={ref} className={cn(error && "text-destructive", className)} htmlFor={formItemId} {...props} />;
+  return (
+    <Label
+      ref={ref}
+      className={cn("flex items-center gap-2", error && "text-destructive", className)}
+      htmlFor={formItemId}
+      {...props}
+    >
+      {children}
+      {/* passed its check: visible tick, no extra words for screen readers */}
+      {!error && isTouched && isDirty && (
+        <Check aria-hidden className="h-4 w-4 animate-in fade-in zoom-in-50 duration-150" strokeWidth={3} />
+      )}
+    </Label>
+  );
 });
 FormLabel.displayName = "FormLabel";
 
