@@ -18,7 +18,7 @@ interface FilmStripProps {
 
 const shapeOf = (src: string) => (shapes as Record<string, number>)[src] ?? 1.5;
 
-/** Photos in one row, all the same height and none of them cropped. Scrolls like any page: swipe, trackpad, drag, arrows. */
+/** Photos in one row, none of them cropped: one height on wide screens, one width on phones. Scrolls like any page: swipe, trackpad, drag, arrows. */
 export default function FilmStrip({ label, photos, sizes, onFront, onOpen }: FilmStripProps) {
   const strip = useRef<HTMLDivElement>(null);
   const line = useRef<HTMLSpanElement>(null);

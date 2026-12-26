@@ -1,31 +1,52 @@
+import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import CalendarTile from "@/components/CalendarTile";
 import EventArchive from "@/components/EventArchive";
+import EngravedMark from "@/components/fx/EngravedMark";
 import FlyingPoster from "@/components/fx/FlyingPoster";
+import { marks } from "@/components/fx/marks";
 import Odometer from "@/components/fx/Odometer";
 import Seo from "@/components/Seo";
-import { completedEvents, getEventRoute, getInterruptSymposium } from "@/data/completedEvents";
+import { completedEvents } from "@/data/completedEvents";
+import { INSTAGRAM } from "@/data/contact";
 import { upcomingEvents, type UpcomingEvent } from "@/data/events";
 import { assetUrl, photoSet } from "@/lib/assetUrl";
 
-/** Leads the page while nothing is announced. */
-const symposium = getInterruptSymposium("25")!;
-const featured = {
-  title: symposium.name,
-  when: "19 March 2025",
-  desc: "Our last national-level technical symposium: nine events in one day and 520 registrations.",
-  link: getEventRoute(symposium),
-  image: symposium.image!,
-};
+/** Leads the page until an event with a date is added to data/events.ts. */
+function Hackerrupt27() {
+  const hit = useRef(0);
+  return (
+    <section className="overflow-clip">
+      <div className="shell grid items-center gap-x-14 gap-y-10 pb-20 pt-6 lg:grid-cols-[1fr_1.1fr] lg:pb-28">
+        <div>
+          <p className="font-semibold text-primary">Coming soon</p>
+          <h2 className="mt-2 poster max-sm:text-[13.4vw]">Hackerrupt'27</h2>
+          <p className="mt-5 max-w-[460px] text-lg md:text-xl leading-[1.45]">
+            Our 24-hour hackathon returns. Bring a team, build a working idea with mentors beside you, and show it to the judges.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <Button asChild size="lg">
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer">Follow for the date <ArrowUpRight aria-hidden /></a>
+            </Button>
+            <Link to="/events/completed/2023-24-hackerrupt-24" className="quiet-link">See Hackerrupt'24</Link>
+          </div>
+        </div>
+        <div className="mark-box" onPointerDown={() => (hit.current = 1)}>
+          <EngravedMark mark={marks.hackerrupt} hit={hit} />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-function Feature({ event, label }: { event: Omit<UpcomingEvent, "endsAt">; label: string }) {
+function Feature({ event }: { event: UpcomingEvent }) {
   return (
     <section className="overflow-clip">
       <div className="shell grid items-center gap-x-14 gap-y-4 pb-20 pt-6 lg:grid-cols-[1fr_1.25fr] lg:pb-28">
         <div>
-          <p className="font-semibold text-muted-foreground">{label}, {event.when}</p>
+          <p className="font-semibold text-muted-foreground">Coming up, {event.when}</p>
           <h2 className="mt-2 poster">{event.title}</h2>
           <p className="mt-5 max-w-[440px] text-lg md:text-xl leading-[1.45]">{event.desc}</p>
           <Button asChild size="lg" className="mt-8">
@@ -54,12 +75,12 @@ export default function EventsPage() {
       <div className="shell pt-16 md:pt-20">
         <h1 className="display">Events</h1>
         <p className="lede mt-4 max-w-[560px]">
-          Hackathons, symposiums, workshops, contests and guest lectures. Here is what stands out, and everything on record.
+          Hackathons, symposiums, workshops, contests and guest lectures. Here is what's next, and everything on record.
         </p>
       </div>
 
-      {next.map((e) => <Feature key={e.title} event={e} label="Coming up" />)}
-      {!next.length && <Feature event={featured} label="National symposium" />}
+      {next.map((e) => <Feature key={e.title} event={e} />)}
+      {!next.length && <Hackerrupt27 />}
 
       <section id="archive" className="shell pb-24 md:pb-32">
         {!next.length && <div className="mb-24 md:mb-32"><CalendarTile /></div>}

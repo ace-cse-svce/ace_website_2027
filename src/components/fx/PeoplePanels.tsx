@@ -1,40 +1,43 @@
-import { useRef, useState } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import SmartImage from "@/components/SmartImage";
 import { portrait, type TeamMember } from "@/data/teams";
-import { isStill } from "@/lib/motion";
 import "./fx.css";
 
-/** Everyone side by side as slim photos. Pointing at, tapping or tabbing to one draws it open like a curtain. */
+/**
+ * Everyone side by side as slim photos; the chosen one is drawn open like a curtain.
+ * On phones the open photo takes the full width, with a small face for each person below it.
+ */
 export default function PeoplePanels({ people }: { people: TeamMember[] }) {
-  const row = useRef<HTMLUListElement>(null);
   const [open, setOpen] = useState(0);
+  const from = useRef(0);
 
-  const show = (i: number) => {
-    setOpen(i);
-    // on phones the row is wider than the screen: bring the opening panel to the middle
-    const r = row.current!;
-    if (r.scrollWidth <= r.clientWidth) return;
-    const { slim, wide, gap } = Object.fromEntries(["slim", "wide", "gap"].map((k) => [k, parseFloat(getComputedStyle(r).getPropertyValue(`--${k}`))]));
-    r.scrollTo({ left: 24 + i * (slim + gap) - (r.clientWidth - wide) / 2, behavior: isStill() ? "auto" : "smooth" });
+  /** A sideways swipe on the open photo goes to the next person. */
+  const swipe = (e: PointerEvent) => {
+    const by = e.clientX - from.current;
+    if (e.pointerType === "touch" && Math.abs(by) > 40) setOpen((v) => (v + (by < 0 ? 1 : -1) + people.length) % people.length);
   };
 
   return (
-    <ul ref={row} className="people">
+    <ul className="people">
       {people.map((m, i) => (
         <li key={m.name} className="person" data-open={i === open || undefined}>
-          <SmartImage src={m.image} alt="" sizes="(max-width: 760px) 72vw, 440px" className="person-photo" imgStyle={portrait(m)} />
-          <div aria-hidden className="person-text">
-            <span className="block text-xl font-semibold leading-tight tracking-[-0.02em] sm:text-2xl lg:text-[28px]">{m.name}</span>
-            <span className="mt-1.5 block text-lg leading-snug text-foreground/85">{m.role}</span>
+          <div className="person-card" onPointerDown={(e) => (from.current = e.clientX)} onPointerUp={swipe}>
+            <SmartImage src={m.image} alt="" sizes="(max-width: 760px) 72vw, 440px" className="person-photo" imgStyle={portrait(m)} />
+            <div aria-hidden className="person-text">
+              <span className="block text-2xl font-semibold leading-tight tracking-[-0.02em] lg:text-[28px]">{m.name}</span>
+              <span className="mt-1.5 block text-lg leading-snug text-foreground/85">{m.role}</span>
+            </div>
           </div>
           <button
             type="button"
             aria-label={`${m.name}, ${m.role}`}
             aria-pressed={i === open}
-            onClick={() => show(i)}
-            onFocus={(e) => e.target.matches(":focus-visible") && show(i)}
+            onClick={() => setOpen(i)}
+            onFocus={(e) => e.target.matches(":focus-visible") && setOpen(i)}
             onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(i)}
-          />
+          >
+            <SmartImage src={m.image} alt="" sizes="48px" className="person-face" imgStyle={portrait(m)} />
+          </button>
         </li>
       ))}
     </ul>

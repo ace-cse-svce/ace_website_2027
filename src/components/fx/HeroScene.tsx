@@ -1,7 +1,8 @@
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { smallUrl } from "@/lib/assetUrl";
 import { clamp01, pointer, useFrame, useStill } from "@/lib/motion";
 import hills1 from "@/assets/hero/hills-1.webp";
 import hills1Sm from "@/assets/hero/hills-1-sm.webp";
@@ -54,6 +55,15 @@ const STUDENTS: [Art, number, number, number, number][] = [
   [[student5, student5Sm], 57.097, 35.813, 7.463, 44.924],
 ];
 
+/** Phones only: event photos that drift above and below the headline. */
+const STRIPS = [
+  ["2024-25/2024-25-women-who-pitch", "2019-20/2019-20-game-of-tags", "2023-24/2023-24-ar-vr-workshop", "2024-25/2024-25-uno-mania"],
+  ["2024-25/2024-25-gauntlet-quest", "2022-23/2022-23-hackerrupt-22", "2019-20/2019-20-mindspar", "2023-24/2023-24-hackerrupt-24"],
+];
+
+/** Same as the phone layout in fx.css. Elsewhere the strips are hidden, and lazy photos in them are never downloaded. */
+const STRIPS_SHOWN = "(max-width: 480px), (max-width: 900px) and (orientation: portrait)";
+
 const PETAL = "M4 48V26A22 22 0 0 1 26 4H48V26A22 22 0 0 1 26 48Z";
 const PETALS = ["web", "design", "photo", "marketing"];
 const GEAR =
@@ -79,6 +89,7 @@ export default function HeroScene({ waiting }: { waiting: boolean }) {
   const slotRef = useRef<HTMLSpanElement>(null);
   const ease = useRef({ scroll: 0, x: 0, y: 0 });
   const still = useStill();
+  const [strips] = useState(() => matchMedia(STRIPS_SHOWN).matches);
 
   const draw = (t: number, snap = false) => {
     if (!root.current || !pin.current || !scene.current || !stage.current) return;
@@ -197,6 +208,15 @@ export default function HeroScene({ waiting }: { waiting: boolean }) {
             </Button>
             <Link to="/teams" className="quiet-link whitespace-nowrap">Meet the team</Link>
           </div>
+          {STRIPS.map((strip, i) => (
+            <div key={i} aria-hidden className="hx-strip">
+              <div>
+                {[...strip, ...strip].map((photo, j) => (
+                  <img key={j} {...{ fetchpriority: "low" }} loading={strips ? "eager" : "lazy"} decoding="async" src={smallUrl(`/events/completed/${photo}.jpg`, 480)} alt="" />
+                ))}
+              </div>
+            </div>
+          ))}
         </div>
 
         <div ref={scene} className="sc">

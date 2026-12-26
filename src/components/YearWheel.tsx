@@ -9,10 +9,8 @@ import "./fx/home.css";
 
 const STEP = 360 / years.length; // degrees for each year
 const LAST = years.length - 1;
-const HALF = STEP / 2 - 1.6;
-const [INNER, OUTER] = [224, 370];
+const RING = 322; // radius of the ring in the 880 wide drawing
 const COLOURS = ["web", "design", "content", "marketing", "photo"];
-const EVENT = (OUTER - INNER) / Math.max(...years.map((y) => y.count));
 
 const arc = (r: number, half: number) => {
   const [x, y] = [r * Math.cos((half * Math.PI) / 180), r * Math.sin((half * Math.PI) / 180)];
@@ -20,7 +18,7 @@ const arc = (r: number, half: number) => {
 };
 const wrap = (n: number, by: number) => ((n % by) + by) % by;
 
-/** The archive as a wheel: one bar for each year, longer when it had more events. Drag it, tap a year, or use the buttons. */
+/** The archive as a wheel: one coloured piece for each year around its photo. Drag it, tap a year, or use the buttons. */
 export default function YearWheel() {
   const wheel = useRef<SVGSVGElement>(null);
   const [turn, setTurn] = useState(isStill() ? -LAST * STEP : -3 * STEP); // degrees; year i is chosen at -STEP * i
@@ -78,7 +76,7 @@ export default function YearWheel() {
         <div className="lg:self-end">
           <h2 className="display">Year by year</h2>
           <p className="lede mt-5 max-w-[460px]">
-            A longer bar means more events. Turn the wheel to go back in time.
+            Eight years of events. Turn the wheel to go back in time.
           </p>
         </div>
 
@@ -94,25 +92,18 @@ export default function YearWheel() {
             onPointerDown={grab}
           >
             <circle r="440" fill="transparent" />
-            <circle r={OUTER + 6} fill="none" stroke="hsl(var(--line))" />
             <g className="wheel-turn">
               {years.map((y, i) => (
                 <g key={y.name} transform={`rotate(${i * STEP})`} className="wheel-year" data-on={i === at || undefined} style={{ "--team": `var(--team-${COLOURS[i % 5]})` } as CSSProperties}>
-                  <path d={arc((INNER + OUTER) / 2, HALF)} className="wheel-slot" strokeWidth={OUTER - INNER} />
-                  <path
-                    d={arc(INNER + (y.count * EVENT) / 2, HALF)}
-                    className="wheel-bar"
-                    style={{ strokeWidth: y.count * EVENT, animationDelay: `${i * 60}ms` }}
-                  />
-                  <g transform="translate(419 0)">
+                  <path d={arc(RING, 15.5)} className="wheel-bar" style={{ animationDelay: `${i * 60}ms` }} />
+                  <g transform="translate(426 0)">
                     <text className="wheel-name" style={{ "--a": `${i * STEP}deg` } as CSSProperties}>{y.name.slice(2)}</text>
                   </g>
                 </g>
               ))}
             </g>
-            <path d={arc(OUTER + 6, HALF)} className="wheel-at" fill="none" stroke="hsl(var(--primary))" strokeWidth="6" />
           </svg>
-          <AsciiPhoto src={year.photo} alt={year.alt} sizes="(min-width: 760px) 420px, 60vw" cell={innerWidth < 760 ? 6 : 8} className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[47.5%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
+          <AsciiPhoto src={year.photo} alt={year.alt} sizes="(min-width: 760px) 420px, 72vw" cell={innerWidth < 760 ? 6 : 8} className="pointer-events-none absolute left-1/2 top-1/2 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full" />
         </div>
 
         <div className="lg:self-start">
